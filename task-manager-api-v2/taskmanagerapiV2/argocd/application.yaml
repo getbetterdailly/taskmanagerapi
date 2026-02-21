@@ -1,0 +1,72 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: task-manager
+  namespace: argocd
+  # Add finalizer to handle deletion properly
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  # Project the application belongs to
+  project: default
+  
+  # Source of the application manifests
+  source:
+    # Git repository URL
+    repoURL: https://github.com/your-org/task-manager-api.git
+    # Target revision (branch/tag/commit)
+    targetRevision: main
+    # Path in the repository
+    path: helm/task-manager
+    
+    # Helm specific config
+    helm:
+      # Values files to use
+      valueFiles:
+        - values.yaml
+      
+      # Override specific values
+      parameters:
+        - name: image.tag
+          value: "latest"
+        - name: replicaCount
+          value: "2"
+        - name: config.springProfile
+          value: "k8s"
+  
+  # Destination cluster and namespace
+  destination:
+    # Kubernetes server URL (in-cluster)
+    server: https://kubernetes.default.svc
+    # Target namespace
+    namespace: task-manager
+  
+  # Sync policy
+  syncPolicy:
+    # Automatically create namespace if doesn't exist
+    syncOptions:
+      - CreateNamespace=true
+    
+    # Automated sync
+    automated:
+      # Auto sync when changes detected
+      prune: true
+      # Auto sync when app is out of sync
+      selfHeal: true
+      # Allow empty resources
+      allowEmpty: false
+    
+    # Retry policy for failed syncs
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
+  
+  # Ignore differences in certain fields
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /spec/replicas

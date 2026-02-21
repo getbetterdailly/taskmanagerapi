@@ -1,0 +1,99 @@
+---
+# Development Environment
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: task-manager-dev
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/task-manager-api.git
+    targetRevision: develop
+    path: helm/task-manager
+    helm:
+      valueFiles:
+        - values.yaml
+      parameters:
+        - name: image.tag
+          value: "dev-latest"
+        - name: replicaCount
+          value: "1"
+        - name: resources.requests.memory
+          value: "256Mi"
+        - name: resources.requests.cpu
+          value: "100m"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: task-manager-dev
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: true
+
+---
+# Staging Environment
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: task-manager-staging
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/task-manager-api.git
+    targetRevision: main
+    path: helm/task-manager
+    helm:
+      valueFiles:
+        - values.yaml
+      parameters:
+        - name: image.tag
+          value: "staging-latest"
+        - name: replicaCount
+          value: "2"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: task-manager-staging
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    automated:
+      prune: true
+      selfHeal: true
+
+---
+# Production Environment
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: task-manager-prod
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/task-manager-api.git
+    targetRevision: v1.0.0  # Use specific tag for prod
+    path: helm/task-manager
+    helm:
+      valueFiles:
+        - values.yaml
+      parameters:
+        - name: image.tag
+          value: "1.0.0"
+        - name: replicaCount
+          value: "3"
+        - name: autoscaling.enabled
+          value: "true"
+        - name: autoscaling.maxReplicas
+          value: "10"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: task-manager-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+    # Manual sync for production
+    automated: null

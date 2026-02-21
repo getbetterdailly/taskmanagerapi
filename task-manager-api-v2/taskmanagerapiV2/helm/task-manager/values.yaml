@@ -1,0 +1,180 @@
+# Default values for task-manager
+# This is a YAML-formatted file.
+
+# Global settings
+global:
+  environment: development
+
+# Application settings
+app:
+  name: task-manager-api
+  version: 1.0.0
+  
+image:
+  repository: task-manager-api
+  pullPolicy: IfNotPresent
+  tag: "latest"
+
+replicaCount: 2
+
+service:
+  type: LoadBalancer
+  port: 80
+  targetPort: 8080
+  nodePort: 30080
+
+ingress:
+  enabled: false
+  className: nginx
+  annotations:
+    nginx.ingress.kubernetes.io/rewrite-target: /
+  hosts:
+    - host: task-manager.local
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+
+# Application configuration
+config:
+  springProfile: k8s
+  serverPort: 8080
+  contextPath: /api
+  
+  # Database config
+  database:
+    url: jdbc:postgresql://postgres-service:5432/taskdb
+    username: taskuser
+    driver: org.postgresql.Driver
+    dialect: org.hibernate.dialect.PostgreSQLDialect
+    ddlAuto: update
+    showSql: false
+  
+  # Redis config
+  redis:
+    host: redis-service
+    port: 6379
+    timeout: 2000
+  
+  # Cache config
+  cache:
+    enabled: true
+    ttl: 600
+  
+  # Logging
+  logging:
+    levelRoot: INFO
+    levelApp: INFO
+    levelSpring: INFO
+    levelHibernate: WARN
+
+# Secrets - these should be overridden via values file or --set
+secrets:
+  dbPassword: taskpass123
+  redisPassword: ""
+
+# Resources
+resources:
+  requests:
+    memory: "512Mi"
+    cpu: "250m"
+  limits:
+    memory: "1Gi"
+    cpu: "500m"
+
+# Autoscaling
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 10
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+
+# Health checks
+livenessProbe:
+  httpGet:
+    path: /actuator/health/liveness
+    port: 8080
+  initialDelaySeconds: 90
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 3
+
+readinessProbe:
+  httpGet:
+    path: /actuator/health/readiness
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 5
+  timeoutSeconds: 3
+  failureThreshold: 3
+
+startupProbe:
+  httpGet:
+    path: /actuator/health
+    port: 8080
+  initialDelaySeconds: 30
+  periodSeconds: 10
+  timeoutSeconds: 5
+  failureThreshold: 12
+
+# PostgreSQL configuration
+postgresql:
+  enabled: true
+  image:
+    repository: postgres
+    tag: 15-alpine
+  auth:
+    database: taskdb
+    username: taskuser
+    password: taskpass123
+  primary:
+    persistence:
+      enabled: true
+      size: 1Gi
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 512Mi
+      cpu: 500m
+
+# Redis configuration
+redis:
+  enabled: true
+  image:
+    repository: redis
+    tag: 7-alpine
+  resources:
+    requests:
+      memory: 128Mi
+      cpu: 100m
+    limits:
+      memory: 256Mi
+      cpu: 200m
+
+# Service account
+serviceAccount:
+  create: true
+  annotations: {}
+  name: ""
+
+# Pod annotations
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/path: "/actuator/prometheus"
+  prometheus.io/port: "8080"
+
+# Security context
+podSecurityContext: {}
+securityContext: {}
+
+# Node selector
+nodeSelector: {}
+
+# Tolerations
+tolerations: []
+
+# Affinity
+affinity: {}
